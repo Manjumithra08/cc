@@ -67,7 +67,8 @@ class ProductWishlistIntegrationTest {
                 .andExpect(status().isForbidden());
 
         long categoryId = createCategory(adminToken, "Books", "Course books and novels");
-        long emptyCategoryId = createCategory(adminToken, "College stationery", "Draft category");
+        long stationeryId = createCategory(adminToken, "College stationery", "Notebooks and calculators");
+        long emptyCategoryId = createCategory(adminToken, "Empty draft", "Placeholder category to delete");
 
         // Categories are public and include product counts.
         mockMvc.perform(get("/api/categories"))
@@ -78,7 +79,7 @@ class ProductWishlistIntegrationTest {
         // Create two products as the owner.
         long bookId = createProduct(ownerToken, "Data Structures Textbook", categoryId, 450.50, 3,
                 "Second-year algorithms textbook");
-        createProduct(ownerToken, "Graphic Calculator", emptyCategoryId, 1950.00, 4, "For engineering exams");
+        createProduct(ownerToken, "Graphic Calculator", stationeryId, 1950.00, 4, "For engineering exams");
 
         // Public product detail.
         mockMvc.perform(get("/api/products/" + bookId))
