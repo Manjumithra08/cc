@@ -2,8 +2,6 @@ package com.campusconnect.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -16,9 +14,12 @@ import java.time.ZoneOffset;
 /**
  * Maps to the EXISTING MySQL table {@code students}.
  *
- * <p>Column constraints are intentionally kept out of the DDL path (no unique=true / nullable=false)
- * so that Hibernate's schema update never has to alter or drop anything on a pre-existing table.
- * Uniqueness of email and required fields are enforced in the service/validation layers.</p>
+ * <p>Actual columns (as present in the existing database):
+ * {@code student_id, full_name, college_email, roll_number, college_name, password_hash, created_at}.
+ * There is intentionally NO {@code email} and NO {@code role} column; admin status is derived from
+ * configuration ({@code ADMIN_COLLEGE_EMAILS}) rather than persisted.</p>
+ *
+ * <p>Hibernate runs with {@code ddl-auto=validate} by default, so the schema is never altered.</p>
  */
 @Entity
 @Table(name = "students")
@@ -26,22 +27,25 @@ public class Student {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
+    @Column(name = "student_id")
     private Long id;
 
-    @Column(name = "name", length = 120)
-    private String name;
+    @Column(name = "full_name", length = 150)
+    private String fullName;
 
-    @Column(name = "email", length = 160)
-    private String email;
+    /** Login identifier and student lookup key. */
+    @Column(name = "college_email", length = 190)
+    private String collegeEmail;
+
+    @Column(name = "roll_number", length = 50)
+    private String rollNumber;
+
+    @Column(name = "college_name", length = 200)
+    private String collegeName;
 
     /** BCrypt hash. */
-    @Column(name = "password", length = 255)
-    private String password;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "role", length = 20)
-    private Role role = Role.STUDENT;
+    @Column(name = "password_hash", length = 255)
+    private String passwordHash;
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;
@@ -50,9 +54,6 @@ public class Student {
     void onCreate() {
         if (createdAt == null) {
             createdAt = LocalDateTime.now(ZoneOffset.UTC);
-        }
-        if (role == null) {
-            role = Role.STUDENT;
         }
     }
 
@@ -64,36 +65,44 @@ public class Student {
         this.id = id;
     }
 
-    public String getName() {
-        return name;
+    public String getFullName() {
+        return fullName;
     }
 
-    public void setName(String name) {
-        this.name = name;
+    public void setFullName(String fullName) {
+        this.fullName = fullName;
     }
 
-    public String getEmail() {
-        return email;
+    public String getCollegeEmail() {
+        return collegeEmail;
     }
 
-    public void setEmail(String email) {
-        this.email = email;
+    public void setCollegeEmail(String collegeEmail) {
+        this.collegeEmail = collegeEmail;
     }
 
-    public String getPassword() {
-        return password;
+    public String getRollNumber() {
+        return rollNumber;
     }
 
-    public void setPassword(String password) {
-        this.password = password;
+    public void setRollNumber(String rollNumber) {
+        this.rollNumber = rollNumber;
     }
 
-    public Role getRole() {
-        return role;
+    public String getCollegeName() {
+        return collegeName;
     }
 
-    public void setRole(Role role) {
-        this.role = role;
+    public void setCollegeName(String collegeName) {
+        this.collegeName = collegeName;
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
     }
 
     public LocalDateTime getCreatedAt() {
@@ -102,9 +111,5 @@ public class Student {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
-    }
-
-    public boolean isAdmin() {
-        return role == Role.ADMIN;
     }
 }

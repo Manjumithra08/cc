@@ -4,8 +4,10 @@ import java.time.LocalDateTime;
 
 public record StudentResponse(
         Long id,
-        String name,
-        String email,
+        String fullName,
+        String collegeEmail,
+        String rollNumber,
+        String collegeName,
         String role,
         LocalDateTime createdAt
 ) {
