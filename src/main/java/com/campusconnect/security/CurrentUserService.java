@@ -34,7 +34,7 @@ public class CurrentUserService {
         if (id == null) {
             throw new UnauthorizedException("Authentication is required");
         }
-        // Reload so role/email changes take effect immediately.
+        // Reload so profile updates and account deletion take effect immediately.
         return studentRepository.findById(id)
                 .orElseThrow(() -> new UnauthorizedException("Account no longer exists"));
     }

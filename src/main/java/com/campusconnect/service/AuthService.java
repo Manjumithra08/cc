@@ -1,5 +1,6 @@
 package com.campusconnect.service;
 
+import com.campusconnect.config.AdminProperties;
 import com.campusconnect.domain.Role;
 import com.campusconnect.domain.Student;
 import com.campusconnect.dto.AuthResponse;
@@ -27,56 +28,70 @@ public class AuthService {
     private final JwtService jwtService;
     private final JwtProperties jwtProperties;
     private final CurrentUserService currentUserService;
+    private final AdminProperties adminProperties;
 
     public AuthService(StudentRepository studentRepository,
                        PasswordEncoder passwordEncoder,
                        JwtService jwtService,
                        JwtProperties jwtProperties,
-                       CurrentUserService currentUserService) {
+                       CurrentUserService currentUserService,
+                       AdminProperties adminProperties) {
         this.studentRepository = studentRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.jwtProperties = jwtProperties;
         this.currentUserService = currentUserService;
+        this.adminProperties = adminProperties;
     }
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        String email = normalizeEmail(request.email());
-        if (studentRepository.existsByEmailIgnoreCase(email)) {
-            throw new DuplicateResourceException("An account with email '" + email + "' already exists");
+        String collegeEmail = normalizeEmail(request.collegeEmail());
+        if (studentRepository.existsByCollegeEmailIgnoreCase(collegeEmail)) {
+            throw new DuplicateResourceException("An account with college email '" + collegeEmail + "' already exists");
         }
         Student student = new Student();
-        student.setName(request.name().trim());
-        student.setEmail(email);
-        student.setPassword(passwordEncoder.encode(request.password()));
-        student.setRole(Role.STUDENT);
+        student.setFullName(request.fullName().trim());
+        student.setCollegeEmail(collegeEmail);
+        student.setRollNumber(trimToNull(request.rollNumber()));
+        student.setCollegeName(trimToNull(request.collegeName()));
+        student.setPasswordHash(passwordEncoder.encode(request.password()));
         Student saved = studentRepository.save(student);
         return buildAuthResponse(saved);
     }
 
     @Transactional(readOnly = true)
     public AuthResponse login(LoginRequest request) {
-        Student student = studentRepository.findByEmailIgnoreCase(normalizeEmail(request.email()))
-                .orElseThrow(() -> new UnauthorizedException("Invalid email or password"));
-        String stored = student.getPassword();
-        if (stored == null || !passwordEncoder.matches(request.password(), stored)) {
-            throw new UnauthorizedException("Invalid email or password");
+        Student student = studentRepository.findByCollegeEmailIgnoreCase(normalizeEmail(request.collegeEmail()))
+                .orElseThrow(() -> new UnauthorizedException("Invalid college email or password"));
+        String storedHash = student.getPasswordHash();
+        if (storedHash == null || !passwordEncoder.matches(request.password(), storedHash)) {
+            throw new UnauthorizedException("Invalid college email or password");
         }
         return buildAuthResponse(student);
     }
 
     @Transactional(readOnly = true)
     public StudentResponse currentStudent() {
-        return DtoMapper.toStudent(currentUserService.requireCurrentStudent());
+        Student student = currentUserService.requireCurrentStudent();
+        return DtoMapper.toStudent(student, adminProperties.roleFor(student.getCollegeEmail()));
     }
 
     private AuthResponse buildAuthResponse(Student student) {
-        String token = jwtService.generateToken(student);
-        return new AuthResponse(token, "Bearer", jwtProperties.expirationMinutes(), DtoMapper.toStudent(student));
+        Role role = adminProperties.roleFor(student.getCollegeEmail());
+        String token = jwtService.generateToken(student, role);
+        return new AuthResponse(token, "Bearer", jwtProperties.expirationMinutes(), DtoMapper.toStudent(student, role));
     }
 
     private static String normalizeEmail(String email) {
         return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static String trimToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }

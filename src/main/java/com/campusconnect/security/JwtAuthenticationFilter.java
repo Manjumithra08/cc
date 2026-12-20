@@ -1,5 +1,6 @@
 package com.campusconnect.security;
 
+import com.campusconnect.config.AdminProperties;
 import com.campusconnect.domain.Role;
 import com.campusconnect.domain.Student;
 import com.campusconnect.repository.StudentRepository;
@@ -20,41 +21,44 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * Reads "Authorization: Bearer &lt;token&gt;" and, when valid, authenticates the request
- * with the student entity as principal and ROLE_&lt;role&gt; as authority.
+ * Reads the Bearer token, loads the student by college_email and authenticates the request
+ * with the student entity as principal and ROLE_&lt;role&gt; as authority. The role is derived from
+ * the configured ADMIN_COLLEGE_EMAILS list, never from a database column.
  */
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-    private static final String BEARER_PREFIX = "Bearer ";
-
     private final JwtService jwtService;
     private final StudentRepository studentRepository;
+    private final AdminProperties adminProperties;
 
-    public JwtAuthenticationFilter(JwtService jwtService, StudentRepository studentRepository) {
+    public JwtAuthenticationFilter(JwtService jwtService,
+                                   StudentRepository studentRepository,
+                                   AdminProperties adminProperties) {
         this.jwtService = jwtService;
         this.studentRepository = studentRepository;
+        this.adminProperties = adminProperties;
     }
 
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request,
                                     @NonNull HttpServletResponse response,
                                     @NonNull FilterChain filterChain) throws ServletException, IOException {
-
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
-        if (header != null && header.startsWith(BEARER_PREFIX)
+        if (header != null && header.startsWith("Bearer ")
                 && SecurityContextHolder.getContext().getAuthentication() == null) {
-            String token = header.substring(BEARER_PREFIX.length()).trim();
-            jwtService.parse(token).ifPresent(payload ->
-                    studentRepository.findByEmailIgnoreCase(payload.email()).ifPresent(student -> {
-                        Role role = student.getRole() == null ? Role.STUDENT : student.getRole();
-                        UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
-                                student,
-                                null,
-                                List.of(new SimpleGrantedAuthority("ROLE_" + role.name())));
-                        authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                        SecurityContextHolder.getContext().setAuthentication(authentication);
-                    }));
+            String token = header.substring(7).trim();
+            jwtService.parseToken(token).ifPresent(payload -> {
+                studentRepository.findByCollegeEmailIgnoreCase(payload.collegeEmail()).ifPresent(student -> {
+                    Role role = adminProperties.roleFor(student.getCollegeEmail());
+                    UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                            student,
+                            null,
+                            List.of(new SimpleGrantedAuthority("ROLE_" + role.name())));
+                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                });
+            });
         }
         filterChain.doFilter(request, response);
     }

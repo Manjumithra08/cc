@@ -17,76 +17,61 @@ import java.util.Date;
 import java.util.Optional;
 
 /**
- * Creates and verifies HS256 JWT access tokens.
- * Token subject = student email (the login identifier).
+ * Issues and parses HS256 JWTs.
+ *
+ * <p>Token subject = student college_email (the login and lookup identifier). The role claim is
+ * informational only; authorization always re-derives the role from ADMIN_COLLEGE_EMAILS.</p>
  */
 @Service
 public class JwtService {
 
-    private static final String ROLE_CLAIM = "role";
     private static final String STUDENT_ID_CLAIM = "studentId";
-    private static final int MIN_SECRET_BYTES = 32;
+    private static final String ROLE_CLAIM = "role";
 
-    private final JwtProperties properties;
     private final SecretKey key;
+    private final JwtProperties properties;
 
     public JwtService(JwtProperties properties) {
         this.properties = properties;
-        String secret = properties.secret();
-        if (secret == null || secret.getBytes(StandardCharsets.UTF_8).length < MIN_SECRET_BYTES) {
-            throw new IllegalStateException(
-                    "campusconnect.jwt.secret must be at least 32 bytes for HS256. Set the JWT_SECRET environment variable.");
+        if (properties.secret() == null || properties.secret().getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalStateException("JWT_SECRET must be at least 32 bytes long");
         }
-        this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        this.key = Keys.hmacShaKeyFor(properties.secret().getBytes(StandardCharsets.UTF_8));
     }
 
-    public String generateToken(Student student) {
+    public String generateToken(Student student, Role role) {
         Instant now = Instant.now();
-        Instant expiry = now.plus(properties.expirationMinutes(), ChronoUnit.MINUTES);
+        Instant expiresAt = now.plus(properties.expirationMinutes(), ChronoUnit.MINUTES);
         return Jwts.builder()
-                .subject(student.getEmail())
-                .issuer(properties.issuer())
+                .subject(student.getCollegeEmail())
                 .claim(STUDENT_ID_CLAIM, student.getId())
-                .claim(ROLE_CLAIM, (student.getRole() == null ? Role.STUDENT : student.getRole()).name())
+                .claim(ROLE_CLAIM, role.name())
+                .issuer(properties.issuer())
                 .issuedAt(Date.from(now))
-                .expiration(Date.from(expiry))
+                .expiration(Date.from(expiresAt))
                 .signWith(key)
                 .compact();
     }
 
-    public long expiresInMinutes() {
-        return properties.expirationMinutes();
-    }
-
-    /**
-     * Parses and verifies a token. Returns empty when the token is malformed, expired or has an invalid signature.
-     */
-    public Optional<TokenPayload> parse(String token) {
-        if (token == null || token.isBlank()) {
-            return Optional.empty();
-        }
+    public Optional<TokenPayload> parseToken(String token) {
         try {
             Claims claims = Jwts.parser()
                     .verifyWith(key)
-                    .requireIssuer(properties.issuer())
                     .build()
                     .parseSignedClaims(token)
                     .getPayload();
-
-            String email = claims.getSubject();
-            if (email == null || email.isBlank()) {
+            String collegeEmail = claims.getSubject();
+            if (collegeEmail == null || collegeEmail.isBlank()) {
                 return Optional.empty();
             }
-            Long studentId = claims.get(STUDENT_ID_CLAIM, Number.class) == null
-                    ? null
-                    : claims.get(STUDENT_ID_CLAIM, Number.class).longValue();
+            Long studentId = claims.get(STUDENT_ID_CLAIM, Long.class);
             String role = claims.get(ROLE_CLAIM, String.class);
-            return Optional.of(new TokenPayload(email, studentId, role));
+            return Optional.of(new TokenPayload(collegeEmail, studentId, role));
         } catch (JwtException | IllegalArgumentException ex) {
             return Optional.empty();
         }
     }
 
-    public record TokenPayload(String email, Long studentId, String role) {
+    public record TokenPayload(String collegeEmail, Long studentId, String role) {
     }
 }
