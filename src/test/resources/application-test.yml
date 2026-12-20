@@ -19,6 +19,9 @@ spring:
       mode: never
 
 campusconnect:
+  admin:
+    # Test-only admin college emails (mirrors ADMIN_COLLEGE_EMAILS in production).
+    college-emails: admin@campus.edu,admin.rec@campus.edu,admin.fallback@campus.edu
   jwt:
     secret: campusconnect-test-secret-must-be-at-least-32-bytes-long
     expiration-minutes: 60

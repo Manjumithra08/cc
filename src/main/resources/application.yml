@@ -22,10 +22,10 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      # "update" ONLY adds missing columns/indexes. It NEVER drops, recreates or truncates
-      # the existing students / categories / products / wishlists tables.
-      # After the schema is aligned you can run with JPA_DDL_AUTO=validate (strict, read-only).
-      ddl-auto: ${JPA_DDL_AUTO:update}
+      # Default is validate: Hibernate only VERIFIES that the existing students / categories /
+      # products / wishlists tables match the entities. It never creates, alters, drops or
+      # truncates anything. Do not set JPA_DDL_AUTO=update against real data.
+      ddl-auto: ${JPA_DDL_AUTO:validate}
     properties:
       hibernate:
         jdbc:
@@ -43,6 +43,10 @@ spring:
       write-dates-as-timestamps: false
 
 campusconnect:
+  admin:
+    # Comma-separated college_email values of authorized admin accounts (ADMIN_COLLEGE_EMAILS).
+    # Admin status is derived from this list only — no role column is required in the students table.
+    college-emails: ${ADMIN_COLLEGE_EMAILS:}
   jwt:
     # Override with the JWT_SECRET environment variable. Must be at least 32 bytes (HS256).
     secret: ${JWT_SECRET:campusconnect-local-dev-secret-change-this-please-2024}

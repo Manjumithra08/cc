@@ -1,5 +1,6 @@
 package com.campusconnect.service;
 
+import com.campusconnect.config.AdminProperties;
 import com.campusconnect.domain.Category;
 import com.campusconnect.domain.Product;
 import com.campusconnect.domain.Student;
@@ -32,13 +33,16 @@ public class ProductService {
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
     private final WishlistRepository wishlistRepository;
+    private final AdminProperties adminProperties;
 
     public ProductService(ProductRepository productRepository,
                           CategoryRepository categoryRepository,
-                          WishlistRepository wishlistRepository) {
+                          WishlistRepository wishlistRepository,
+                          AdminProperties adminProperties) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
         this.wishlistRepository = wishlistRepository;
+        this.adminProperties = adminProperties;
     }
 
     @Transactional(readOnly = true)
@@ -113,7 +117,7 @@ public class ProductService {
 
     private void assertCanModify(Product product, Student actor) {
         boolean isOwner = product.getOwner() != null && product.getOwner().getId().equals(actor.getId());
-        if (!actor.isAdmin() && !isOwner) {
+        if (!adminProperties.isAdmin(actor.getCollegeEmail()) && !isOwner) {
             throw new AccessDeniedException("You can only modify your own products");
         }
     }
