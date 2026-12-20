@@ -1,0 +1,30 @@
+# Build output
+target/
+!.mvn/wrapper/maven-wrapper.jar
+.mvn/timing.properties
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs / local env
+*.log
+logs/
+.env
+.env.local
+application-local.yml
+application-local.properties
+
+# Do not commit database dumps or credentials
+*.sql.gz
+*.dump

@@ -1,0 +1,66 @@
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: always
+
+spring:
+  application:
+    name: campusconnect-backend
+
+  datasource:
+    # Targets the EXISTING MySQL database `campusconnect`.
+    # createDatabaseIfNotExist=false -> the application never creates the database itself.
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:campusconnect}?useSSL=${DB_USE_SSL:false}&allowPublicKeyRetrieval=${DB_ALLOW_PUBLIC_KEY_RETRIEVAL:true}&serverTimezone=UTC&characterEncoding=UTF-8&createDatabaseIfNotExist=false
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      pool-name: campusconnect-pool
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      connection-timeout: 20000
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      # "update" ONLY adds missing columns/indexes. It NEVER drops, recreates or truncates
+      # the existing students / categories / products / wishlists tables.
+      # After the schema is aligned you can run with JPA_DDL_AUTO=validate (strict, read-only).
+      ddl-auto: ${JPA_DDL_AUTO:update}
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+    show-sql: ${JPA_SHOW_SQL:false}
+
+  sql:
+    init:
+      # schema.sql is a documentation reference only and is never executed automatically.
+      mode: never
+
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+
+campusconnect:
+  jwt:
+    # Override with the JWT_SECRET environment variable. Must be at least 32 bytes (HS256).
+    secret: ${JWT_SECRET:campusconnect-local-dev-secret-change-this-please-2024}
+    expiration-minutes: ${JWT_EXPIRATION_MINUTES:1440}
+    issuer: ${JWT_ISSUER:campusconnect}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173,http://127.0.0.1:3000}
+  recommendations:
+    # Base URL of the separate Python FastAPI ML recommendation service.
+    base-url: ${RECOMMENDATION_SERVICE_URL:http://localhost:8000}
+    path: ${RECOMMENDATION_PATH:/recommend/{studentId}}
+    top-k: ${RECOMMENDATION_TOP_K:10}
+    connect-timeout-ms: ${RECOMMENDATION_CONNECT_TIMEOUT_MS:2000}
+    read-timeout-ms: ${RECOMMENDATION_READ_TIMEOUT_MS:4000}
+    # When the ML service is down: return a popular-products fallback instead of failing.
+    fallback-enabled: ${RECOMMENDATION_FALLBACK_ENABLED:true}
+
+logging:
+  level:
+    com.campusconnect: ${LOG_LEVEL:INFO}
+    org.springframework.security: WARN

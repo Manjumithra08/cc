@@ -1,0 +1,40 @@
+# Test profile ONLY. Uses an in-memory H2 database in MySQL compatibility mode so the
+# automated tests never touch the real MySQL `campusconnect` database.
+spring:
+  datasource:
+    url: jdbc:h2:mem:campusconnect_test;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+    show-sql: false
+  sql:
+    init:
+      mode: never
+
+campusconnect:
+  jwt:
+    secret: campusconnect-test-secret-must-be-at-least-32-bytes-long
+    expiration-minutes: 60
+    issuer: campusconnect-test
+  cors:
+    allowed-origins: http://localhost:5173
+  recommendations:
+    # Point at a closed port so tests exercise the graceful fallback path deterministically.
+    base-url: http://127.0.0.1:65534
+    path: /recommend/{studentId}
+    top-k: 5
+    connect-timeout-ms: 500
+    read-timeout-ms: 500
+    fallback-enabled: true
+
+logging:
+  level:
+    root: WARN
+    com.campusconnect: INFO
