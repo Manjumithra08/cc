@@ -6,6 +6,7 @@ import com.campusconnect.domain.Student;
 import com.campusconnect.domain.WishlistItem;
 import jakarta.persistence.Column;
 import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -89,6 +90,11 @@ class SchemaCompatibilityTest {
             Column column = field.getAnnotation(Column.class);
             if (column != null) {
                 names.add(column.name());
+                continue;
+            }
+            JoinColumn joinColumn = field.getAnnotation(JoinColumn.class);
+            if (joinColumn != null) {
+                names.add(joinColumn.name());
             }
         }
         return new TreeSet<>(names);
