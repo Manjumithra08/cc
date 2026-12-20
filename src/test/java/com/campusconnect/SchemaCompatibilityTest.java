@@ -9,26 +9,26 @@ import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.Table;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.core.env.PropertySource;
-import org.springframework.core.env.StandardEnvironment;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.io.InputStream;
 import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Proves (a) the default Hibernate setting in application.yml is validate and
- * (b) Hibernate can validate the existing students/categories/products/wishlists layout
- * (student_id, full_name, college_email, roll_number, college_name, password_hash, created_at;
- * no email/role/password columns) without altering any table.
+ * (b) Hibernate boots with ddl-auto=validate against the existing students layout
+ * (student_id, full_name, college_email, roll_number, college_name, password_hash,
+ * created_at — no email/role columns) without altering any table.
  */
 @SpringBootTest(properties = {
         "spring.jpa.hibernate.ddl-auto=validate",
@@ -49,38 +49,16 @@ class SchemaCompatibilityTest {
 
     @Test
     void defaultDdlAutoInApplicationYmlIsValidateEvenWithoutEnvVar() throws Exception {
-        // Load application.yml with NO environment overrides and assert the raw default.
-        StandardEnvironment env = new StandardEnvironment() {
-            @Override
-            public String getProperty(String key) {
-                String value = super.getProperty(key);
-                if (value != null && value.contains("${")) {
-                    return value; // keep unresolved placeholder text
-                }
-                return value;
-            }
-        };
-        // Use a property resolver that drops system/env sources so JPA_DDL_AUTO cannot leak in.
-        org.springframework.core.env.PropertiesPropertySource empty =
-                new org.springframework.core.env.PropertiesPropertySource("empty", new java.util.Properties());
-        List<PropertySource<?>> sources = new YamlPropertySourceLoader()
-                .load("application", new ClassPathResource("application.yml"));
-        String raw = null;
-        for (PropertySource<?> ps : sources) {
-            Object v = ps.getProperty("spring.jpa.hibernate.ddl-auto");
-            if (v != null) {
-                raw = v.toString();
-            }
+        try (InputStream in = getClass().getClassLoader().getResourceAsStream("application.yml")) {
+            assertThat(in).isNotNull();
+            String yaml = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            Matcher matcher = Pattern.compile("(?m)^\\s*ddl-auto:\\s*(\\S+)\\s*$").matcher(yaml);
+            assertThat(matcher.find()).isTrue();
+            // The raw setting must name JPA_DDL_AUTO with "validate" as its default,
+            // so validate applies even when the environment variable is not supplied.
+            assertThat(matcher.group(1)).isEqualTo("${JPA_DDL_AUTO:validate}");
+            assertThat(yaml).doesNotContain("JPA_DDL_AUTO:update");
         }
-        assertThat(raw).isNotNull();
-        // Raw value must be a placeholder whose default (after the colon) is "validate".
-        assertThat(raw).startsWith("${JPA_DDL_AUTO:");
-        assertThat(raw.substring(raw.indexOf(':') + 1, raw.length() - 1).trim()).isEqualTo("validate");
-        // And resolving it with no JPA_DDL_AUTO set yields validate.
-        YamlPropertySourceLoader loader = new YamlPropertySourceLoader();
-        assertThat(loader).isNotNull();
-        assertThat(env).isNotNull();
-        assertThat(empty).isNotNull();
     }
 
     @Test

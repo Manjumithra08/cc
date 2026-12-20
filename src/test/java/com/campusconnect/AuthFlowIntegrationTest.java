@@ -43,8 +43,8 @@ class AuthFlowIntegrationTest {
                 .andExpect(jsonPath("$.student.id").isNumber())
                 .andExpect(jsonPath("$.student.collegeEmail").value(collegeEmail))
                 .andExpect(jsonPath("$.student.role").value("STUDENT"))
-                .andExpect(jsonPath("$.student.passwordHash").doesNotExist()
-                .andExpect(jsonPath("$.student.fullName").value("Alice Kumar")))
+                .andExpect(jsonPath("$.student.passwordHash").doesNotExist())
+                .andExpect(jsonPath("$.student.fullName").value("Alice Kumar"))
                 .andReturn();
 
         String token = objectMapper.readTree(registered.getResponse().getContentAsString())
