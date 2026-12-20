@@ -63,7 +63,7 @@ class ProductWishlistIntegrationTest {
         // Non-admin students cannot manage categories.
         mockMvc.perform(auth(post("/api/categories"), ownerToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"fullName\":\"Forbidden\"}"))
+                        .content("{\"name\":\"Forbidden\"}"))
                 .andExpect(status().isForbidden());
 
         long categoryId = createCategory(adminToken, "Books", "Course books and novels");
@@ -213,7 +213,7 @@ class ProductWishlistIntegrationTest {
     private long createCategory(String adminToken, String name, String description) throws Exception {
         MvcResult result = mockMvc.perform(auth(post("/api/categories"), adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"fullName\":\"" + name + "\",\"description\":\"" + description + "\"}"))
+                        .content("{\"name\":\"" + name + "\",\"description\":\"" + description + "\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asLong();
@@ -233,7 +233,7 @@ class ProductWishlistIntegrationTest {
 
     private static String productJson(String name, long categoryId, double price, int stock, String description) {
         String desc = description == null ? "" : ",\"description\":\"" + description + "\"";
-        return "{\"fullName\":\"" + name + "\",\"price\":" + price + ",\"stock\":" + stock
+        return "{\"name\":\"" + name + "\",\"price\":" + price + ",\"stock\":" + stock
                 + desc + ",\"categoryId\":" + categoryId + "}";
     }
 }

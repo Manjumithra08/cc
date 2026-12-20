@@ -151,7 +151,7 @@ class RecommendationIntegrationTest {
         MvcResult result = mockMvc.perform(post("/api/categories")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"fullName\":\"" + name + "\",\"description\":\"" + description + "\"}"))
+                        .content("{\"name\":\"" + name + "\",\"description\":\"" + description + "\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asLong();
