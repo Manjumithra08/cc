@@ -123,10 +123,9 @@ class RecommendationIntegrationTest {
 
     private String adminToken() throws Exception {
         Student admin = new Student();
-        admin.setName("Admin");
-        admin.setEmail("admin.rec@campus.edu");
-        admin.setPassword(passwordEncoder.encode("adminpass123"));
-        admin.setRole(Role.ADMIN);
+        admin.setFullName("Admin");
+        admin.setCollegeEmail("admin.rec@campus.edu");
+        admin.setPasswordHash(passwordEncoder.encode("adminpass123"));
         studentRepository.save(admin);
         return login("admin.rec@campus.edu", "adminpass123");
     }
@@ -134,7 +133,7 @@ class RecommendationIntegrationTest {
     private String registerAndLogin(String email) throws Exception {
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Rec Student\",\"email\":\"" + email + "\",\"password\":\"secret123\"}"))
+                        .content("{\"fullName\":\"Rec Student\",\"collegeEmail\":\"" + email + "\",\"password\":\"secret123\"}"))
                 .andExpect(status().isCreated());
         return login(email, "secret123");
     }
@@ -142,7 +141,7 @@ class RecommendationIntegrationTest {
     private String login(String email, String password) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}"))
+                        .content("{\"collegeEmail\":\"" + email + "\",\"password\":\"" + password + "\"}"))
                 .andExpect(status().isOk())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
@@ -152,7 +151,7 @@ class RecommendationIntegrationTest {
         MvcResult result = mockMvc.perform(post("/api/categories")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"" + name + "\",\"description\":\"" + description + "\"}"))
+                        .content("{\"fullName\":\"" + name + "\",\"description\":\"" + description + "\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asLong();
@@ -162,7 +161,7 @@ class RecommendationIntegrationTest {
         MvcResult result = mockMvc.perform(post("/api/products")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"" + name + "\",\"price\":" + price + ",\"stock\":" + stock
+                        .content("{\"fullName\":\"" + name + "\",\"price\":" + price + ",\"stock\":" + stock
                                 + ",\"categoryId\":" + categoryId + "}"))
                 .andExpect(status().isCreated())
                 .andReturn();

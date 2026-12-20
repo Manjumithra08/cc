@@ -63,7 +63,7 @@ class ProductWishlistIntegrationTest {
         // Non-admin students cannot manage categories.
         mockMvc.perform(auth(post("/api/categories"), ownerToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Forbidden\"}"))
+                        .content("{\"fullName\":\"Forbidden\"}"))
                 .andExpect(status().isForbidden());
 
         long categoryId = createCategory(adminToken, "Books", "Course books and novels");
@@ -183,7 +183,7 @@ class ProductWishlistIntegrationTest {
     private String register(String name, String email) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"" + name + "\",\"email\":\"" + email + "\",\"password\":\"secret123\"}"))
+                        .content("{\"fullName\":\"" + name + "\",\"collegeEmail\":\"" + email + "\",\"password\":\"secret123\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
@@ -191,17 +191,16 @@ class ProductWishlistIntegrationTest {
 
     private Student createAdmin(String email) {
         Student admin = new Student();
-        admin.setName("Campus Admin");
-        admin.setEmail(email);
-        admin.setPassword(passwordEncoder.encode("adminpass123"));
-        admin.setRole(Role.ADMIN);
+        admin.setFullName("Campus Admin");
+        admin.setCollegeEmail(email);
+        admin.setPasswordHash(passwordEncoder.encode("adminpass123"));
         return studentRepository.save(admin);
     }
 
     private String login(Student student) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"" + student.getEmail() + "\",\"password\":\"adminpass123\"}"))
+                        .content("{\"collegeEmail\":\"" + student.getCollegeEmail() + "\",\"password\":\"adminpass123\"}"))
                 .andExpect(status().isOk())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
@@ -214,7 +213,7 @@ class ProductWishlistIntegrationTest {
     private long createCategory(String adminToken, String name, String description) throws Exception {
         MvcResult result = mockMvc.perform(auth(post("/api/categories"), adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"" + name + "\",\"description\":\"" + description + "\"}"))
+                        .content("{\"fullName\":\"" + name + "\",\"description\":\"" + description + "\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asLong();
@@ -234,7 +233,7 @@ class ProductWishlistIntegrationTest {
 
     private static String productJson(String name, long categoryId, double price, int stock, String description) {
         String desc = description == null ? "" : ",\"description\":\"" + description + "\"";
-        return "{\"name\":\"" + name + "\",\"price\":" + price + ",\"stock\":" + stock
+        return "{\"fullName\":\"" + name + "\",\"price\":" + price + ",\"stock\":" + stock
                 + desc + ",\"categoryId\":" + categoryId + "}";
     }
 }

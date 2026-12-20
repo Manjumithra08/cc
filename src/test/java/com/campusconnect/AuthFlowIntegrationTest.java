@@ -30,20 +30,21 @@ class AuthFlowIntegrationTest {
 
     @Test
     void registerReturnsJwtAndLoginWorks() throws Exception {
-        String email = "alice@campus.edu";
+        String collegeEmail = "alice@campus.edu";
 
         MvcResult registered = mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"name":"Alice Kumar","email":"alice@campus.edu","password":"secret123"}
+                                {"fullName":"Alice Kumar","collegeEmail":"alice@campus.edu","password":"secret123"}
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.token").isNotEmpty())
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
                 .andExpect(jsonPath("$.student.id").isNumber())
-                .andExpect(jsonPath("$.student.email").value(email))
+                .andExpect(jsonPath("$.student.collegeEmail").value(collegeEmail))
                 .andExpect(jsonPath("$.student.role").value("STUDENT"))
-                .andExpect(jsonPath("$.student.password").doesNotExist())
+                .andExpect(jsonPath("$.student.passwordHash").doesNotExist()
+                .andExpect(jsonPath("$.student.fullName").value("Alice Kumar")))
                 .andReturn();
 
         String token = objectMapper.readTree(registered.getResponse().getContentAsString())
@@ -53,7 +54,7 @@ class AuthFlowIntegrationTest {
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"name":"Alice Again","email":"ALICE@campus.edu","password":"another123"}
+                                {"fullName":"Alice Again","collegeEmail":"ALICE@campus.edu","password":"another123"}
                                 """))
                 .andExpect(status().isConflict());
 
@@ -61,7 +62,7 @@ class AuthFlowIntegrationTest {
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"email":"alice@campus.edu","password":"secret123"}
+                                {"collegeEmail":"alice@campus.edu","password":"secret123"}
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").isNotEmpty());
@@ -70,14 +71,14 @@ class AuthFlowIntegrationTest {
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"email":"alice@campus.edu","password":"wrong-password"}
+                                {"collegeEmail":"alice@campus.edu","password":"wrong-password"}
                                 """))
                 .andExpect(status().isUnauthorized());
 
         // Protected endpoint works with the JWT.
         mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.email").value(email))
+                .andExpect(jsonPath("$.collegeEmail").value(collegeEmail))
                 .andExpect(jsonPath("$.role").value("STUDENT"));
 
         // Protected endpoint rejects missing or malformed tokens.
@@ -87,17 +88,59 @@ class AuthFlowIntegrationTest {
                 .andExpect(status().isUnauthorized());
     }
 
+
+    @Test
+    void configuredAdminCollegeEmailGetsAdminRoleAndCanManageCategories() throws Exception {
+        MvcResult registered = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Alice Admin","collegeEmail":"admin.auth@campus.edu","rollNumber":"ADM1","collegeName":"Test College","password":"secret123"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.student.role").value("ADMIN"))
+                .andExpect(jsonPath("$.student.collegeEmail").value("admin.auth@campus.edu"))
+                .andExpect(jsonPath("$.student.rollNumber").value("ADM1"))
+                .andReturn();
+        String adminToken = objectMapper.readTree(registered.getResponse().getContentAsString()).get("token").asText();
+
+        mockMvc.perform(post("/api/categories")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Admin Config Category","description":"Created by configured admin"}
+                                """))
+                .andExpect(status().isCreated());
+
+        // A normal student remains STUDENT and is forbidden from category management.
+        String studentToken = objectMapper.readTree(mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Plain Student","collegeEmail":"plain@campus.edu","password":"secret123"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.student.role").value("STUDENT"))
+                .andReturn().getResponse().getContentAsString()).get("token").asText();
+
+        mockMvc.perform(post("/api/categories")
+                        .header("Authorization", "Bearer " + studentToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Student Forbidden Category"}
+                                """))
+                .andExpect(status().isForbidden());
+    }
+
     @Test
     void invalidRegistrationPayloadReturnsFieldErrors() throws Exception {
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"name":"","email":"not-an-email","password":"123"}
+                                {"fullName":"","collegeEmail":"not-an-email","password":"123"}
                                 """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors.email").isNotEmpty())
+                .andExpect(jsonPath("$.fieldErrors.collegeEmail").isNotEmpty())
                 .andExpect(jsonPath("$.fieldErrors.password").isNotEmpty())
-                .andExpect(jsonPath("$.fieldErrors.name").isNotEmpty());
+                .andExpect(jsonPath("$.fieldErrors.fullName").isNotEmpty());
     }
 
     @Test

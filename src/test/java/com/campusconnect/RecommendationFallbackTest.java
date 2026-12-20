@@ -89,10 +89,9 @@ class RecommendationFallbackTest {
 
     private String adminToken() throws Exception {
         Student admin = new Student();
-        admin.setName("Admin");
-        admin.setEmail("admin.fallback@campus.edu");
-        admin.setPassword(passwordEncoder.encode("adminpass123"));
-        admin.setRole(Role.ADMIN);
+        admin.setFullName("Admin");
+        admin.setCollegeEmail("admin.fallback@campus.edu");
+        admin.setPasswordHash(passwordEncoder.encode("adminpass123"));
         studentRepository.save(admin);
         return login("admin.fallback@campus.edu", "adminpass123");
     }
@@ -100,7 +99,7 @@ class RecommendationFallbackTest {
     private String registerAndLogin(String email) throws Exception {
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Fallback Student\",\"email\":\"" + email + "\",\"password\":\"secret123\"}"))
+                        .content("{\"fullName\":\"Fallback Student\",\"collegeEmail\":\"" + email + "\",\"password\":\"secret123\"}"))
                 .andExpect(status().isCreated());
         return login(email, "secret123");
     }
@@ -108,7 +107,7 @@ class RecommendationFallbackTest {
     private String login(String email, String password) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}"))
+                        .content("{\"collegeEmail\":\"" + email + "\",\"password\":\"" + password + "\"}"))
                 .andExpect(status().isOk())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
@@ -118,7 +117,7 @@ class RecommendationFallbackTest {
         MvcResult result = mockMvc.perform(post("/api/categories")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"" + name + "\",\"description\":\"" + description + "\"}"))
+                        .content("{\"fullName\":\"" + name + "\",\"description\":\"" + description + "\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asLong();
@@ -128,7 +127,7 @@ class RecommendationFallbackTest {
         MvcResult result = mockMvc.perform(post("/api/products")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"" + name + "\",\"price\":" + price + ",\"stock\":" + stock
+                        .content("{\"fullName\":\"" + name + "\",\"price\":" + price + ",\"stock\":" + stock
                                 + ",\"categoryId\":" + categoryId + "}"))
                 .andExpect(status().isCreated())
                 .andReturn();
