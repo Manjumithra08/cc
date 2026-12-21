@@ -10,32 +10,33 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 
 /**
- * Maps to the EXISTING MySQL table {@code wishlists}.
- *
- * <p>One row = one student's saved product: {@code student_id} -> students.id,
- * {@code product_id} -> products.id. The (student_id, product_id) uniqueness is enforced in the
- * service layer instead of a DB constraint so schema update never tries to alter an existing table.</p>
+ * Maps exactly to the existing MySQL table {@code wishlists}:
+ * {@code wishlist_id, student_id, product_id, created_at} with
+ * UNIQUE(student_id, product_id).
  */
 @Entity
-@Table(name = "wishlists")
+@Table(name = "wishlists", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_wishlists_student_product", columnNames = {"student_id", "product_id"})
+})
 public class WishlistItem {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    private Long id;
+    @Column(name = "wishlist_id")
+    private Integer id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "student_id")
+    @JoinColumn(name = "student_id", nullable = false)
     private Student student;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "product_id")
+    @JoinColumn(name = "product_id", nullable = false)
     private Product product;
 
     @Column(name = "created_at")
@@ -48,11 +49,11 @@ public class WishlistItem {
         }
     }
 
-    public Long getId() {
+    public Integer getId() {
         return id;
     }
 
-    public void setId(Long id) {
+    public void setId(Integer id) {
         this.id = id;
     }
 

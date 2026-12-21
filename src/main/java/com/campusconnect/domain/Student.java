@@ -7,44 +7,46 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 
 /**
- * Maps to the EXISTING MySQL table {@code students}.
+ * Maps exactly to the existing MySQL table {@code students}.
  *
- * <p>Actual columns (as present in the existing database):
+ * <p>Verified columns:
  * {@code student_id, full_name, college_email, roll_number, college_name, password_hash, created_at}.
- * There is intentionally NO {@code email} and NO {@code role} column; admin status is derived from
- * configuration ({@code ADMIN_COLLEGE_EMAILS}) rather than persisted.</p>
- *
- * <p>Hibernate runs with {@code ddl-auto=validate} by default, so the schema is never altered.</p>
+ * There is no {@code email} and no {@code role} column; admin status comes from
+ * {@code ADMIN_COLLEGE_EMAILS} configuration.</p>
  */
 @Entity
-@Table(name = "students")
+@Table(name = "students", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_students_college_email", columnNames = {"college_email"}),
+        @UniqueConstraint(name = "uk_students_roll_number", columnNames = {"roll_number"})
+})
 public class Student {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "student_id")
-    private Long id;
+    private Integer id;
 
-    @Column(name = "full_name", length = 150)
+    @Column(name = "full_name", nullable = false, length = 100)
     private String fullName;
 
     /** Login identifier and student lookup key. */
-    @Column(name = "college_email", length = 190)
+    @Column(name = "college_email", nullable = false, unique = true, length = 255)
     private String collegeEmail;
 
-    @Column(name = "roll_number", length = 50)
+    @Column(name = "roll_number", nullable = false, unique = true, length = 50)
     private String rollNumber;
 
-    @Column(name = "college_name", length = 200)
+    @Column(name = "college_name", nullable = false, length = 150)
     private String collegeName;
 
     /** BCrypt hash. */
-    @Column(name = "password_hash", length = 255)
+    @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
 
     @Column(name = "created_at")
@@ -57,11 +59,11 @@ public class Student {
         }
     }
 
-    public Long getId() {
+    public Integer getId() {
         return id;
     }
 
-    public void setId(Long id) {
+    public void setId(Integer id) {
         this.id = id;
     }
 

@@ -6,30 +6,31 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 /**
- * Maps to the EXISTING MySQL table {@code categories}.
+ * Maps exactly to the existing MySQL table {@code categories}:
+ * {@code category_id} and {@code category_name} only (no description column).
  */
 @Entity
-@Table(name = "categories")
+@Table(name = "categories", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_categories_category_name", columnNames = {"category_name"})
+})
 public class Category {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    private Long id;
+    @Column(name = "category_id")
+    private Integer id;
 
-    @Column(name = "name", length = 120)
+    @Column(name = "category_name", nullable = false, unique = true, length = 100)
     private String name;
 
-    @Column(name = "description", length = 500)
-    private String description;
-
-    public Long getId() {
+    public Integer getId() {
         return id;
     }
 
-    public void setId(Long id) {
+    public void setId(Integer id) {
         this.id = id;
     }
 
@@ -39,13 +40,5 @@ public class Category {
 
     public void setName(String name) {
         this.name = name;
-    }
-
-    public String getDescription() {
-        return description;
-    }
-
-    public void setDescription(String description) {
-        this.description = description;
     }
 }
