@@ -116,7 +116,7 @@ class AuthFlowIntegrationTest {
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"categoryName":"Admin Config Category"}
+                                {"name":"Admin Config Category"}
                                 """))
                 .andExpect(status().isCreated());
 
@@ -134,7 +134,7 @@ class AuthFlowIntegrationTest {
                         .header("Authorization", "Bearer " + studentToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"categoryName":"Student Forbidden Category"}
+                                {"name":"Student Forbidden Category"}
                                 """))
                 .andExpect(status().isForbidden());
     }
