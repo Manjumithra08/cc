@@ -39,7 +39,7 @@ public class RecommendationClient {
         this.properties = properties;
     }
 
-    public Optional<MlRecommendationResponse> fetchRecommendations(Long studentId, int topK) {
+    public Optional<MlRecommendationResponse> fetchRecommendations(Integer studentId, int topK) {
         String path = properties.path().replace("{studentId}", String.valueOf(studentId));
         String uri = UriComponentsBuilder.fromPath(path)
                 .queryParam("top_k", topK)

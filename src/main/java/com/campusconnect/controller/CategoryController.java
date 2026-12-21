@@ -35,7 +35,7 @@ public class CategoryController {
     }
 
     @GetMapping("/{id}")
-    public CategoryResponse get(@PathVariable Long id) {
+    public CategoryResponse get(@PathVariable Integer id) {
         return categoryService.getById(id);
     }
 
@@ -48,13 +48,13 @@ public class CategoryController {
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public CategoryResponse update(@PathVariable Long id, @Valid @RequestBody CategoryRequest request) {
+    public CategoryResponse update(@PathVariable Integer id, @Valid @RequestBody CategoryRequest request) {
         return categoryService.update(id, request);
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
+    public ResponseEntity<Void> delete(@PathVariable Integer id) {
         categoryService.delete(id);
         return ResponseEntity.noContent().build();
     }

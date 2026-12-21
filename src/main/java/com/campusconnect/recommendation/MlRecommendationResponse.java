@@ -22,14 +22,14 @@ import java.util.List;
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record MlRecommendationResponse(
-        @JsonProperty("student_id") Long studentId,
+        @JsonProperty("student_id") Integer studentId,
         @JsonProperty("model_version") String modelVersion,
         @JsonProperty("recommendations") List<MlRecommendationItem> recommendations
 ) {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record MlRecommendationItem(
-            @JsonProperty("product_id") Long productId,
+            @JsonProperty("product_id") Integer productId,
             @JsonProperty("score") Double score
     ) {
     }

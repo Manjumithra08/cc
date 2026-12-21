@@ -43,7 +43,7 @@ public class WishlistController {
     }
 
     @PostMapping("/{productId}")
-    public ResponseEntity<WishlistItemResponse> add(@PathVariable Long productId) {
+    public ResponseEntity<WishlistItemResponse> add(@PathVariable Integer productId) {
         Student student = currentUserService.requireCurrentStudent();
         WishlistItemResponse created = wishlistService.add(student, productId);
         return ResponseEntity.created(URI.create("/api/wishlist/" + productId)).body(created);
@@ -51,7 +51,7 @@ public class WishlistController {
 
     @DeleteMapping("/{productId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void remove(@PathVariable Long productId) {
+    public void remove(@PathVariable Integer productId) {
         Student student = currentUserService.requireCurrentStudent();
         wishlistService.remove(student, productId);
     }

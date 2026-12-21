@@ -42,34 +42,33 @@ public class ProductController {
     @GetMapping
     public PageResponse<ProductResponse> search(
             @RequestParam(required = false) String q,
-            @RequestParam(required = false) Long categoryId,
+            @RequestParam(required = false) Integer categoryId,
             @RequestParam(required = false) BigDecimal minPrice,
             @RequestParam(required = false) BigDecimal maxPrice,
-            @RequestParam(required = false) Boolean inStock,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "12") int size,
             @RequestParam(defaultValue = "createdAt") String sortBy,
             @RequestParam(defaultValue = "desc") String direction) {
 
         ProductSearchQuery query = new ProductSearchQuery(
-                q, categoryId, minPrice, maxPrice, inStock, page, size, sortBy, direction);
+                q, categoryId, minPrice, maxPrice, page, size, sortBy, direction);
         return productService.search(query);
     }
 
     @GetMapping("/{id}")
-    public ProductResponse get(@PathVariable Long id) {
+    public ProductResponse get(@PathVariable Integer id) {
         return productService.getById(id);
     }
 
     /**
-     * Products owned by the currently authenticated student.
+     * Products listed by the currently authenticated student.
      */
     @GetMapping("/mine")
     public PageResponse<ProductResponse> mine(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "12") int size) {
         Student student = currentUserService.requireCurrentStudent();
-        return productService.listByOwner(student.getId(), page, size);
+        return productService.listBySeller(student.getId(), page, size);
     }
 
     @PostMapping
@@ -80,14 +79,14 @@ public class ProductController {
     }
 
     @PutMapping("/{id}")
-    public ProductResponse update(@PathVariable Long id, @Valid @RequestBody ProductRequest request) {
+    public ProductResponse update(@PathVariable Integer id, @Valid @RequestBody ProductRequest request) {
         Student student = currentUserService.requireCurrentStudent();
         return productService.update(id, request, student);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) {
+    public void delete(@PathVariable Integer id) {
         Student student = currentUserService.requireCurrentStudent();
         productService.delete(id, student);
     }
