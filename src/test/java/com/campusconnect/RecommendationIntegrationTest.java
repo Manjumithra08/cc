@@ -1,6 +1,5 @@
 package com.campusconnect;
 
-import com.campusconnect.domain.Role;
 import com.campusconnect.domain.Student;
 import com.campusconnect.repository.StudentRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -25,7 +24,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -45,7 +44,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class RecommendationIntegrationTest {
 
     private static HttpServer mlServer;
-    private static final AtomicLong RECOMMENDED_PRODUCT_ID = new AtomicLong(-1);
+    private static final AtomicInteger RECOMMENDED_PRODUCT_ID = new AtomicInteger(-1);
     private static final AtomicReference<String> LAST_REQUEST_URI = new AtomicReference<>("");
     private static final AtomicReference<String> LAST_REQUEST_PATH = new AtomicReference<>("");
 
@@ -67,7 +66,7 @@ class RecommendationIntegrationTest {
         mlServer.createContext("/recommend", (HttpExchange exchange) -> {
             LAST_REQUEST_URI.set(exchange.getRequestURI().toString());
             LAST_REQUEST_PATH.set(exchange.getRequestURI().getPath());
-            long productId = RECOMMENDED_PRODUCT_ID.get();
+            int productId = RECOMMENDED_PRODUCT_ID.get();
             String body = "{\"student_id\":1,\"model_version\":\"svd-v1\",\"recommendations\":["
                     + "{\"product_id\":" + productId + ",\"score\":0.93},"
                     + "{\"product_id\":999999,\"score\":0.42}]}";
@@ -97,10 +96,10 @@ class RecommendationIntegrationTest {
     @Test
     void recommendationsUseFastApiMlServiceAndPreserveItsOrder() throws Exception {
         String adminToken = adminToken();
-        String studentToken = registerAndLogin("ml.student@campus.edu");
+        String studentToken = registerAndLogin("ml.student@campus.edu", "ML-1");
 
-        long categoryId = createCategory(adminToken, "Cycles", "Campus cycles");
-        long productId = createProduct(adminToken, "City Cycle", categoryId, 4500.00, 2);
+        int categoryId = createCategory(adminToken, "Cycles");
+        int productId = createProduct(adminToken, "City Cycle", categoryId, "4500.00");
         RECOMMENDED_PRODUCT_ID.set(productId);
 
         MvcResult result = mockMvc.perform(get("/api/recommendations")
@@ -113,27 +112,28 @@ class RecommendationIntegrationTest {
                 .andExpect(jsonPath("$.products[0].name").value("City Cycle"))
                 .andReturn();
 
-        // The stub actually received the FastAPI contract request.
         assertThat(LAST_REQUEST_PATH.get()).matches("/recommend/\\d+");
         assertThat(LAST_REQUEST_URI.get()).contains("top_k=3");
         assertThat(result.getResponse().getContentAsString()).contains("svd-v1");
     }
 
-    // ---------- helpers ----------
-
     private String adminToken() throws Exception {
         Student admin = new Student();
         admin.setFullName("Admin");
         admin.setCollegeEmail("admin.rec@campus.edu");
+        admin.setRollNumber("ADMIN-REC");
+        admin.setCollegeName("Test College");
         admin.setPasswordHash(passwordEncoder.encode("adminpass123"));
         studentRepository.save(admin);
         return login("admin.rec@campus.edu", "adminpass123");
     }
 
-    private String registerAndLogin(String email) throws Exception {
+    private String registerAndLogin(String email, String rollNumber) throws Exception {
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"fullName\":\"Rec Student\",\"collegeEmail\":\"" + email + "\",\"password\":\"secret123\"}"))
+                        .content("{\"fullName\":\"Rec Student\",\"collegeEmail\":\"" + email
+                                + "\",\"rollNumber\":\"" + rollNumber
+                                + "\",\"collegeName\":\"Test College\",\"password\":\"secret123\"}"))
                 .andExpect(status().isCreated());
         return login(email, "secret123");
     }
@@ -147,24 +147,24 @@ class RecommendationIntegrationTest {
         return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
     }
 
-    private long createCategory(String token, String name, String description) throws Exception {
+    private int createCategory(String token, String name) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/categories")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"" + name + "\",\"description\":\"" + description + "\"}"))
+                        .content("{\"categoryName\":\"" + name + "\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asLong();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asInt();
     }
 
-    private long createProduct(String token, String name, long categoryId, double price, int stock) throws Exception {
+    private int createProduct(String token, String name, int categoryId, String price) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/products")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"" + name + "\",\"price\":" + price + ",\"stock\":" + stock
-                                + ",\"categoryId\":" + categoryId + "}"))
+                        .content("{\"productName\":\"" + name + "\",\"price\":" + price
+                                + ",\"condition\":\"New\",\"categoryId\":" + categoryId + "}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asLong();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asInt();
     }
 }

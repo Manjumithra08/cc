@@ -1,6 +1,5 @@
 package com.campusconnect;
 
-import com.campusconnect.domain.Role;
 import com.campusconnect.domain.Student;
 import com.campusconnect.repository.StudentRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -20,10 +19,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * The test profile points the recommendation client at a closed port (127.0.0.1:65534),
- * so this verifies the graceful popular-products fallback when the FastAPI service is down.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -45,15 +40,14 @@ class RecommendationFallbackTest {
     @Test
     void fallsBackToMostWishlistedThenNewestWhenMlServiceIsUnavailable() throws Exception {
         String adminToken = adminToken();
-        String studentAToken = registerAndLogin("fallback.a@campus.edu");
-        String studentBToken = registerAndLogin("fallback.b@campus.edu");
+        String studentAToken = registerAndLogin("fallback.a@campus.edu", "FB-A");
+        String studentBToken = registerAndLogin("fallback.b@campus.edu", "FB-B");
 
-        long categoryId = createCategory(adminToken, "Hostel Essentials", "Lamps, buckets, extension boards");
-        long popularId = createProduct(adminToken, "Study Lamp", categoryId, 650.00, 5);
-        long secondId = createProduct(adminToken, "Extension Board", categoryId, 480.00, 5);
-        long newestId = createProduct(adminToken, "Bucket", categoryId, 150.00, 5);
+        int categoryId = createCategory(adminToken, "Hostel Essentials");
+        int popularId = createProduct(adminToken, "Study Lamp", categoryId, "650.00");
+        int secondId = createProduct(adminToken, "Extension Board", categoryId, "480.00");
+        int newestId = createProduct(adminToken, "Bucket", categoryId, "150.00");
 
-        // Two students wishlist the same lamp -> it is the most popular product.
         mockMvc.perform(post("/api/wishlist/" + popularId)
                         .header("Authorization", "Bearer " + studentAToken))
                 .andExpect(status().isCreated());
@@ -71,7 +65,6 @@ class RecommendationFallbackTest {
                 .andExpect(jsonPath("$.message").value(
                         "Recommendation service unavailable; showing popular CampusConnect products instead"));
 
-        // With topK covering the whole catalog, most wanted comes first and the rest follow.
         MvcResult all = mockMvc.perform(get("/api/recommendations")
                         .header("Authorization", "Bearer " + studentAToken)
                         .param("topK", "10"))
@@ -85,21 +78,23 @@ class RecommendationFallbackTest {
                 .contains("\"id\":" + newestId);
     }
 
-    // ---------- helpers ----------
-
     private String adminToken() throws Exception {
         Student admin = new Student();
         admin.setFullName("Admin");
         admin.setCollegeEmail("admin.fallback@campus.edu");
+        admin.setRollNumber("ADMIN-FB");
+        admin.setCollegeName("Test College");
         admin.setPasswordHash(passwordEncoder.encode("adminpass123"));
         studentRepository.save(admin);
         return login("admin.fallback@campus.edu", "adminpass123");
     }
 
-    private String registerAndLogin(String email) throws Exception {
+    private String registerAndLogin(String email, String rollNumber) throws Exception {
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"fullName\":\"Fallback Student\",\"collegeEmail\":\"" + email + "\",\"password\":\"secret123\"}"))
+                        .content("{\"fullName\":\"Fallback Student\",\"collegeEmail\":\"" + email
+                                + "\",\"rollNumber\":\"" + rollNumber
+                                + "\",\"collegeName\":\"Test College\",\"password\":\"secret123\"}"))
                 .andExpect(status().isCreated());
         return login(email, "secret123");
     }
@@ -113,24 +108,24 @@ class RecommendationFallbackTest {
         return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
     }
 
-    private long createCategory(String token, String name, String description) throws Exception {
+    private int createCategory(String token, String name) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/categories")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"" + name + "\",\"description\":\"" + description + "\"}"))
+                        .content("{\"categoryName\":\"" + name + "\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asLong();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asInt();
     }
 
-    private long createProduct(String token, String name, long categoryId, double price, int stock) throws Exception {
+    private int createProduct(String token, String name, int categoryId, String price) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/products")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"" + name + "\",\"price\":" + price + ",\"stock\":" + stock
-                                + ",\"categoryId\":" + categoryId + "}"))
+                        .content("{\"productName\":\"" + name + "\",\"price\":" + price
+                                + ",\"condition\":\"New\",\"categoryId\":" + categoryId + "}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asLong();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asInt();
     }
 }
