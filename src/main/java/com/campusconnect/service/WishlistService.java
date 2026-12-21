@@ -38,7 +38,7 @@ public class WishlistService {
     }
 
     @Transactional
-    public WishlistItemResponse add(Student student, Long productId) {
+    public WishlistItemResponse add(Student student, Integer productId) {
         Product product = productRepository.findDetailedById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product", productId));
         if (wishlistRepository.existsByStudentIdAndProductId(student.getId(), productId)) {
@@ -52,7 +52,7 @@ public class WishlistService {
     }
 
     @Transactional
-    public void remove(Student student, Long productId) {
+    public void remove(Student student, Integer productId) {
         int deleted = wishlistRepository.deleteByStudentAndProduct(student.getId(), productId);
         if (deleted == 0) {
             throw new ResourceNotFoundException("Wishlist item for product " + productId);

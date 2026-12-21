@@ -2,16 +2,13 @@ package com.campusconnect.repository;
 
 import com.campusconnect.domain.Product;
 import com.campusconnect.dto.ProductSearchQuery;
-import jakarta.persistence.criteria.CriteriaBuilder;
-import jakarta.persistence.criteria.CriteriaQuery;
-import jakarta.persistence.criteria.Root;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.util.Locale;
 
 /**
  * Builds dynamic WHERE clauses for product search:
- * keyword (name/description), category, price range and in-stock filter.
+ * keyword (product_name/description), category, and price range.
  * Uses JPA Criteria so it works unchanged on MySQL.
  */
 public final class ProductSpecifications {
@@ -41,10 +38,6 @@ public final class ProductSpecifications {
             spec = spec.and((root, cq, cb) -> cb.lessThanOrEqualTo(root.get("price"), query.maxPrice()));
         }
 
-        if (Boolean.TRUE.equals(query.inStock())) {
-            spec = spec.and((root, cq, cb) -> cb.greaterThan(root.get("stock"), 0));
-        }
-
         return spec;
     }
 
@@ -53,10 +46,5 @@ public final class ProductSpecifications {
                 .replace("\\", "\\\\")
                 .replace("%", "\\%")
                 .replace("_", "\\_");
-    }
-
-    @SuppressWarnings("unused")
-    private static void unusedCriteriaTypes(CriteriaBuilder cb, CriteriaQuery<?> cq, Root<Product> root) {
-        // Keeps jakarta.persistence imports meaningful for IDE refactoring; no runtime effect.
     }
 }

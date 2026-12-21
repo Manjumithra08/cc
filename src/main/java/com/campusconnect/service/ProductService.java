@@ -28,7 +28,7 @@ import java.util.Set;
 public class ProductService {
 
     public static final int MAX_PAGE_SIZE = 100;
-    private static final Set<String> SORTABLE_FIELDS = Set.of("createdAt", "updatedAt", "price", "name", "id", "stock");
+    private static final Set<String> SORTABLE_FIELDS = Set.of("createdAt", "price", "name", "id");
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
@@ -55,32 +55,32 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    public ProductResponse getById(Long id) {
+    public ProductResponse getById(Integer id) {
         Product product = productRepository.findDetailedById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product", id));
         return DtoMapper.toProduct(product);
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<ProductResponse> listByOwner(Long ownerId, int page, int size) {
+    public PageResponse<ProductResponse> listBySeller(Integer sellerId, int page, int size) {
         int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
         Pageable pageable = PageRequest.of(Math.max(page, 0), safeSize,
                 Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id")));
-        Page<Product> result = productRepository.findByOwnerId(ownerId, pageable);
+        Page<Product> result = productRepository.findBySellerId(sellerId, pageable);
         return PageResponse.of(result, DtoMapper::toProduct);
     }
 
     @Transactional
-    public ProductResponse create(ProductRequest request, Student owner) {
+    public ProductResponse create(ProductRequest request, Student seller) {
         Product product = new Product();
         applyRequest(product, request);
-        product.setOwner(owner);
+        product.setSeller(seller);
         Product saved = productRepository.save(product);
         return DtoMapper.toProduct(saved);
     }
 
     @Transactional
-    public ProductResponse update(Long id, ProductRequest request, Student actor) {
+    public ProductResponse update(Integer id, ProductRequest request, Student actor) {
         Product product = productRepository.findDetailedById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product", id));
         assertCanModify(product, actor);
@@ -90,7 +90,7 @@ public class ProductService {
     }
 
     @Transactional
-    public void delete(Long id, Student actor) {
+    public void delete(Integer id, Student actor) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product", id));
         assertCanModify(product, actor);
@@ -103,8 +103,8 @@ public class ProductService {
         product.setName(request.name().trim());
         product.setDescription(trimToNull(request.description()));
         product.setPrice(request.price());
-        product.setImageUrl(trimToNull(request.imageUrl()));
-        product.setStock(request.stock() == null ? 0 : request.stock());
+        product.setCondition(request.condition());
+        product.setImagePath(trimToNull(request.imagePath()));
 
         if (request.categoryId() != null) {
             Category category = categoryRepository.findById(request.categoryId())
@@ -116,8 +116,8 @@ public class ProductService {
     }
 
     private void assertCanModify(Product product, Student actor) {
-        boolean isOwner = product.getOwner() != null && product.getOwner().getId().equals(actor.getId());
-        if (!adminProperties.isAdmin(actor.getCollegeEmail()) && !isOwner) {
+        boolean isSeller = product.getSeller() != null && product.getSeller().getId().equals(actor.getId());
+        if (!adminProperties.isAdmin(actor.getCollegeEmail()) && !isSeller) {
             throw new AccessDeniedException("You can only modify your own products");
         }
     }

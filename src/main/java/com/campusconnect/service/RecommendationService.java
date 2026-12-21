@@ -4,7 +4,6 @@ import com.campusconnect.config.RecommendationProperties;
 import com.campusconnect.domain.Product;
 import com.campusconnect.domain.Student;
 import com.campusconnect.dto.DtoMapper;
-import com.campusconnect.dto.ProductResponse;
 import com.campusconnect.dto.RecommendationResponse;
 import com.campusconnect.exception.ServiceUnavailableException;
 import com.campusconnect.recommendation.MlRecommendationResponse;
@@ -54,7 +53,7 @@ public class RecommendationService {
 
         Optional<MlRecommendationResponse> reply = recommendationClient.fetchRecommendations(student.getId(), limit);
         if (reply.isPresent() && reply.get().recommendations() != null && !reply.get().recommendations().isEmpty()) {
-            List<Long> ids = reply.get().recommendations().stream()
+            List<Integer> ids = reply.get().recommendations().stream()
                     .map(MlRecommendationResponse.MlRecommendationItem::productId)
                     .filter(java.util.Objects::nonNull)
                     .distinct()
@@ -89,14 +88,14 @@ public class RecommendationService {
         return Math.min(Math.max(requested, 1), MAX_TOP_K);
     }
 
-    private List<Product> loadPreservingOrder(List<Long> ids) {
+    private List<Product> loadPreservingOrder(List<Integer> ids) {
         if (ids.isEmpty()) {
             return List.of();
         }
-        Map<Long, Product> byId = productRepository.findAllByIdIn(ids).stream()
+        Map<Integer, Product> byId = productRepository.findAllByIdIn(ids).stream()
                 .collect(Collectors.toMap(Product::getId, Function.identity()));
         List<Product> ordered = new ArrayList<>();
-        for (Long id : ids) {
+        for (Integer id : ids) {
             Product product = byId.get(id);
             if (product != null) {
                 ordered.add(product);
@@ -106,11 +105,11 @@ public class RecommendationService {
     }
 
     private List<Product> popularFallback(int limit) {
-        LinkedHashSet<Long> ids = new LinkedHashSet<>(productRepository.findProductIdsByPopularity(PageRequest.of(0, limit)));
+        LinkedHashSet<Integer> ids = new LinkedHashSet<>(productRepository.findProductIdsByPopularity(PageRequest.of(0, limit)));
         if (ids.size() < limit) {
             ids.addAll(productRepository.findNewestProductIds(PageRequest.of(0, limit)));
         }
-        List<Long> limited = ids.stream().limit(limit).toList();
+        List<Integer> limited = ids.stream().limit(limit).toList();
         return loadPreservingOrder(limited);
     }
 }

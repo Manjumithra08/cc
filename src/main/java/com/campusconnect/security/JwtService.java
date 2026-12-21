@@ -64,7 +64,8 @@ public class JwtService {
             if (collegeEmail == null || collegeEmail.isBlank()) {
                 return Optional.empty();
             }
-            Long studentId = claims.get(STUDENT_ID_CLAIM, Long.class);
+            Object idClaim = claims.get(STUDENT_ID_CLAIM);
+            Integer studentId = idClaim instanceof Number number ? number.intValue() : null;
             String role = claims.get(ROLE_CLAIM, String.class);
             return Optional.of(new TokenPayload(collegeEmail, studentId, role));
         } catch (JwtException | IllegalArgumentException ex) {
@@ -72,6 +73,6 @@ public class JwtService {
         }
     }
 
-    public record TokenPayload(String collegeEmail, Long studentId, String role) {
+    public record TokenPayload(String collegeEmail, Integer studentId, String role) {
     }
 }

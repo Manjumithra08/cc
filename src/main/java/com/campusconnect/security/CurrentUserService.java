@@ -30,7 +30,7 @@ public class CurrentUserService {
         if (!(principal instanceof Student principalStudent)) {
             throw new UnauthorizedException("Authentication is required");
         }
-        Long id = principalStudent.getId();
+        Integer id = principalStudent.getId();
         if (id == null) {
             throw new UnauthorizedException("Authentication is required");
         }

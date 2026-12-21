@@ -1,6 +1,7 @@
 package com.campusconnect.service;
 
 import com.campusconnect.config.AdminProperties;
+import com.campusconnect.config.JwtProperties;
 import com.campusconnect.domain.Role;
 import com.campusconnect.domain.Student;
 import com.campusconnect.dto.AuthResponse;
@@ -13,7 +14,6 @@ import com.campusconnect.exception.UnauthorizedException;
 import com.campusconnect.repository.StudentRepository;
 import com.campusconnect.security.CurrentUserService;
 import com.campusconnect.security.JwtService;
-import com.campusconnect.config.JwtProperties;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,14 +47,18 @@ public class AuthService {
     @Transactional
     public AuthResponse register(RegisterRequest request) {
         String collegeEmail = normalizeEmail(request.collegeEmail());
+        String rollNumber = request.rollNumber().trim();
         if (studentRepository.existsByCollegeEmailIgnoreCase(collegeEmail)) {
             throw new DuplicateResourceException("An account with college email '" + collegeEmail + "' already exists");
+        }
+        if (studentRepository.existsByRollNumberIgnoreCase(rollNumber)) {
+            throw new DuplicateResourceException("An account with roll number '" + rollNumber + "' already exists");
         }
         Student student = new Student();
         student.setFullName(request.fullName().trim());
         student.setCollegeEmail(collegeEmail);
-        student.setRollNumber(trimToNull(request.rollNumber()));
-        student.setCollegeName(trimToNull(request.collegeName()));
+        student.setRollNumber(rollNumber);
+        student.setCollegeName(request.collegeName().trim());
         student.setPasswordHash(passwordEncoder.encode(request.password()));
         Student saved = studentRepository.save(student);
         return buildAuthResponse(saved);
@@ -85,13 +89,5 @@ public class AuthService {
 
     private static String normalizeEmail(String email) {
         return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
-    }
-
-    private static String trimToNull(String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
     }
 }

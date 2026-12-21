@@ -10,24 +10,25 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 import java.util.Optional;
 
-public interface WishlistRepository extends JpaRepository<WishlistItem, Long> {
+public interface WishlistRepository extends JpaRepository<WishlistItem, Integer> {
 
-    @EntityGraph(attributePaths = {"product", "product.category", "product.owner"})
+    @EntityGraph(attributePaths = {"product", "product.category", "product.seller"})
     @Query("select w from WishlistItem w where w.student.id = :studentId order by w.createdAt desc, w.id desc")
-    List<WishlistItem> findDetailedByStudentId(@Param("studentId") Long studentId);
+    List<WishlistItem> findDetailedByStudentId(@Param("studentId") Integer studentId);
 
     @Query("select w from WishlistItem w where w.student.id = :studentId and w.product.id = :productId")
-    Optional<WishlistItem> findByStudentAndProduct(@Param("studentId") Long studentId, @Param("productId") Long productId);
+    Optional<WishlistItem> findByStudentAndProduct(@Param("studentId") Integer studentId,
+                                                   @Param("productId") Integer productId);
 
-    boolean existsByStudentIdAndProductId(Long studentId, Long productId);
+    boolean existsByStudentIdAndProductId(Integer studentId, Integer productId);
 
     @Modifying
     @Query("delete from WishlistItem w where w.product.id = :productId")
-    int deleteByProductId(@Param("productId") Long productId);
+    int deleteByProductId(@Param("productId") Integer productId);
 
     @Modifying
     @Query("delete from WishlistItem w where w.student.id = :studentId and w.product.id = :productId")
-    int deleteByStudentAndProduct(@Param("studentId") Long studentId, @Param("productId") Long productId);
+    int deleteByStudentAndProduct(@Param("studentId") Integer studentId, @Param("productId") Integer productId);
 
-    long countByStudentId(Long studentId);
+    long countByStudentId(Integer studentId);
 }

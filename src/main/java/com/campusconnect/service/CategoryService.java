@@ -33,10 +33,10 @@ public class CategoryService {
         if (categories.isEmpty()) {
             return List.of();
         }
-        Map<Long, Long> counts = new HashMap<>();
-        List<Long> ids = categories.stream().map(Category::getId).toList();
+        Map<Integer, Long> counts = new HashMap<>();
+        List<Integer> ids = categories.stream().map(Category::getId).toList();
         for (Object[] row : productRepository.countByCategoryIds(ids)) {
-            counts.put((Long) row[0], ((Number) row[1]).longValue());
+            counts.put(((Number) row[0]).intValue(), ((Number) row[1]).longValue());
         }
         return categories.stream()
                 .sorted(java.util.Comparator.comparing(Category::getName, String.CASE_INSENSITIVE_ORDER))
@@ -45,7 +45,7 @@ public class CategoryService {
     }
 
     @Transactional(readOnly = true)
-    public CategoryResponse getById(Long id) {
+    public CategoryResponse getById(Integer id) {
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Category", id));
         return DtoMapper.toCategory(category, productRepository.countByCategoryId(id));
@@ -59,13 +59,12 @@ public class CategoryService {
         }
         Category category = new Category();
         category.setName(name);
-        category.setDescription(trimToNull(request.description()));
         Category saved = categoryRepository.save(category);
         return DtoMapper.toCategory(saved, 0L);
     }
 
     @Transactional
-    public CategoryResponse update(Long id, CategoryRequest request) {
+    public CategoryResponse update(Integer id, CategoryRequest request) {
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Category", id));
         String name = request.name().trim();
@@ -75,13 +74,12 @@ public class CategoryService {
                     throw new DuplicateResourceException("A category named '" + name + "' already exists");
                 });
         category.setName(name);
-        category.setDescription(trimToNull(request.description()));
         Category saved = categoryRepository.save(category);
         return DtoMapper.toCategory(saved, productRepository.countByCategoryId(id));
     }
 
     @Transactional
-    public void delete(Long id) {
+    public void delete(Integer id) {
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Category", id));
         long productCount = productRepository.countByCategoryId(id);
@@ -90,13 +88,5 @@ public class CategoryService {
                     "Category " + id + " still has " + productCount + " product(s); reassign or remove them first");
         }
         categoryRepository.delete(category);
-    }
-
-    private static String trimToNull(String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
     }
 }

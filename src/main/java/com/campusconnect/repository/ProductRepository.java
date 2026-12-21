@@ -15,33 +15,29 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
-public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpecificationExecutor<Product> {
+public interface ProductRepository extends JpaRepository<Product, Integer>, JpaSpecificationExecutor<Product> {
 
-    @EntityGraph(attributePaths = {"category", "owner"})
-    Optional<Product> findDetailedById(Long id);
+    @EntityGraph(attributePaths = {"category", "seller"})
+    Optional<Product> findDetailedById(Integer id);
 
-    @EntityGraph(attributePaths = {"category", "owner"})
-    List<Product> findAllByIdIn(Collection<Long> ids);
+    @EntityGraph(attributePaths = {"category", "seller"})
+    List<Product> findAllByIdIn(Collection<Integer> ids);
 
     @Override
-    @EntityGraph(attributePaths = {"category", "owner"})
+    @EntityGraph(attributePaths = {"category", "seller"})
     Page<Product> findAll(@Nullable Specification<Product> spec, Pageable pageable);
 
-    @EntityGraph(attributePaths = {"category", "owner"})
-    Page<Product> findByOwnerId(Long ownerId, Pageable pageable);
+    @EntityGraph(attributePaths = {"category", "seller"})
+    Page<Product> findBySellerId(Integer sellerId, Pageable pageable);
 
-    long countByCategoryId(Long categoryId);
+    long countByCategoryId(Integer categoryId);
 
-    /**
-     * Product ids ordered by how many students saved them (most wanted first).
-     * Used as the deterministic fallback when the ML recommendation service is unavailable.
-     */
     @Query("select w.product.id from WishlistItem w group by w.product.id order by count(w) desc, w.product.id asc")
-    List<Long> findProductIdsByPopularity(Pageable pageable);
+    List<Integer> findProductIdsByPopularity(Pageable pageable);
 
     @Query("select p.id from Product p order by p.createdAt desc, p.id desc")
-    List<Long> findNewestProductIds(Pageable pageable);
+    List<Integer> findNewestProductIds(Pageable pageable);
 
     @Query("select p.category.id, count(p) from Product p where p.category.id in :categoryIds group by p.category.id")
-    List<Object[]> countByCategoryIds(@Param("categoryIds") Collection<Long> categoryIds);
+    List<Object[]> countByCategoryIds(@Param("categoryIds") Collection<Integer> categoryIds);
 }
