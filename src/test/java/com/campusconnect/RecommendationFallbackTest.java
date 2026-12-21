@@ -112,7 +112,7 @@ class RecommendationFallbackTest {
         MvcResult result = mockMvc.perform(post("/api/categories")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"categoryName\":\"" + name + "\"}"))
+                        .content("{\"name\":\"" + name + "\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asInt();

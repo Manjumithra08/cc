@@ -60,7 +60,7 @@ class ProductWishlistIntegrationTest {
 
         mockMvc.perform(auth(post("/api/categories"), ownerToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"categoryName\":\"Forbidden\"}"))
+                        .content("{\"name\":\"Forbidden\"}"))
                 .andExpect(status().isForbidden());
 
         int categoryId = createCategory(adminToken, "Books");
@@ -203,7 +203,7 @@ class ProductWishlistIntegrationTest {
     private int createCategory(String adminToken, String name) throws Exception {
         MvcResult result = mockMvc.perform(auth(post("/api/categories"), adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"categoryName\":\"" + name + "\"}"))
+                        .content("{\"name\":\"" + name + "\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asInt();
