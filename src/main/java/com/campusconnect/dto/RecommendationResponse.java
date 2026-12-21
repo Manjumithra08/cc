@@ -9,7 +9,7 @@ import java.util.List;
  *               "popular-fallback" when the service was unavailable and the local fallback was used.
  */
 public record RecommendationResponse(
-        Long studentId,
+        Integer studentId,
         String source,
         List<ProductResponse> products,
         String message
