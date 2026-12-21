@@ -3,7 +3,7 @@ package com.campusconnect.dto;
 import java.time.LocalDateTime;
 
 public record StudentResponse(
-        Long id,
+        Integer id,
         String fullName,
         String collegeEmail,
         String rollNumber,

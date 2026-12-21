@@ -8,21 +8,23 @@ import jakarta.validation.constraints.Size;
 public record RegisterRequest(
         @JsonAlias({"full_name", "name"})
         @NotBlank(message = "Full name is required")
-        @Size(max = 150, message = "Full name must be at most 150 characters")
+        @Size(max = 100, message = "Full name must be at most 100 characters")
         String fullName,
 
         @JsonAlias({"college_email", "email"})
         @NotBlank(message = "College email is required")
         @Email(message = "College email must be a valid address")
-        @Size(max = 190, message = "College email must be at most 190 characters")
+        @Size(max = 255, message = "College email must be at most 255 characters")
         String collegeEmail,
 
         @JsonAlias("roll_number")
+        @NotBlank(message = "Roll number is required")
         @Size(max = 50, message = "Roll number must be at most 50 characters")
         String rollNumber,
 
         @JsonAlias("college_name")
-        @Size(max = 200, message = "College name must be at most 200 characters")
+        @NotBlank(message = "College name is required")
+        @Size(max = 150, message = "College name must be at most 150 characters")
         String collegeName,
 
         @NotBlank(message = "Password is required")

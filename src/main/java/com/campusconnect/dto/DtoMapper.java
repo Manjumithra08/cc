@@ -38,11 +38,7 @@ public final class DtoMapper {
     }
 
     public static CategoryResponse toCategory(Category category, long productCount) {
-        return new CategoryResponse(
-                category.getId(),
-                category.getName(),
-                category.getDescription(),
-                productCount);
+        return new CategoryResponse(category.getId(), category.getName(), productCount);
     }
 
     public static ProductResponse toProduct(Product product) {
@@ -54,13 +50,12 @@ public final class DtoMapper {
                 product.getName(),
                 product.getDescription(),
                 product.getPrice(),
-                product.getImageUrl(),
-                product.getStock(),
+                product.getCondition(),
+                product.getImagePath(),
                 toCategorySummary(product.getCategory()),
-                product.getOwner() == null ? null : product.getOwner().getId(),
-                product.getOwner() == null ? null : product.getOwner().getFullName(),
-                product.getCreatedAt(),
-                product.getUpdatedAt());
+                product.getSeller() == null ? null : product.getSeller().getId(),
+                product.getSeller() == null ? null : product.getSeller().getFullName(),
+                product.getCreatedAt());
     }
 
     public static List<ProductResponse> toProducts(List<Product> products) {

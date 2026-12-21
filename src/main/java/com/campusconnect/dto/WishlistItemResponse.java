@@ -3,7 +3,7 @@ package com.campusconnect.dto;
 import java.time.LocalDateTime;
 
 public record WishlistItemResponse(
-        Long id,
+        Integer id,
         ProductResponse product,
         LocalDateTime createdAt
 ) {

@@ -1,19 +1,20 @@
 package com.campusconnect.dto;
 
+import com.campusconnect.domain.ProductCondition;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 public record ProductResponse(
-        Long id,
+        Integer id,
         String name,
         String description,
         BigDecimal price,
-        String imageUrl,
-        Integer stock,
+        ProductCondition condition,
+        String imagePath,
         CategorySummary category,
-        Long ownerId,
-        String ownerName,
-        LocalDateTime createdAt,
-        LocalDateTime updatedAt
+        Integer sellerId,
+        String sellerName,
+        LocalDateTime createdAt
 ) {
 }

@@ -1,8 +1,9 @@
 package com.campusconnect.dto;
 
+import com.campusconnect.domain.ProductCondition;
+import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -10,24 +11,28 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 
 public record ProductRequest(
+        @JsonAlias("product_name")
         @NotBlank(message = "Product name is required")
-        @Size(max = 200, message = "Product name must be at most 200 characters")
+        @Size(max = 150, message = "Product name must be at most 150 characters")
         String name,
 
-        @Size(max = 2000, message = "Description must be at most 2000 characters")
+        @Size(max = 65535, message = "Description must be at most 65535 characters")
         String description,
 
         @NotNull(message = "Price is required")
         @DecimalMin(value = "0.00", message = "Price must not be negative")
-        @Digits(integer = 10, fraction = 2, message = "Price must have at most 10 integer digits and 2 decimals")
+        @Digits(integer = 8, fraction = 2, message = "Price must fit DECIMAL(10,2): at most 8 integer digits and 2 decimals")
         BigDecimal price,
 
-        @Size(max = 500, message = "Image URL must be at most 500 characters")
-        String imageUrl,
+        @JsonAlias("product_condition")
+        @NotNull(message = "Product condition is required (New or Used)")
+        ProductCondition condition,
 
-        @Min(value = 0, message = "Stock must not be negative")
-        Integer stock,
+        @JsonAlias({"image_path", "imageUrl", "image_url"})
+        @Size(max = 500, message = "Image path must be at most 500 characters")
+        String imagePath,
 
-        Long categoryId
+        @JsonAlias("category_id")
+        Integer categoryId
 ) {
 }
