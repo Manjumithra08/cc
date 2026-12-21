@@ -1,45 +1,43 @@
--- Test-only schema mirroring the EXISTING MySQL tables, used to prove Hibernate can boot
--- with ddl-auto=validate against the real students layout (student_id, full_name,
--- college_email, roll_number, college_name, password_hash, created_at — no email/role).
+-- Test-only schema mirroring the user's verified MySQL `campusconnect` tables.
+-- Used to prove Hibernate can boot with ddl-auto=validate against the exact layout.
 CREATE TABLE IF NOT EXISTS students (
-    student_id    BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    full_name     VARCHAR(150) NOT NULL,
-    college_email VARCHAR(190) NOT NULL,
-    roll_number   VARCHAR(50),
-    college_name  VARCHAR(200),
+    student_id    INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    full_name     VARCHAR(100) NOT NULL,
+    college_email VARCHAR(255) NOT NULL,
+    roll_number   VARCHAR(50)  NOT NULL,
+    college_name  VARCHAR(150) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
-    created_at    DATETIME(6),
-    CONSTRAINT uk_students_college_email UNIQUE (college_email)
+    created_at    TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_students_college_email UNIQUE (college_email),
+    CONSTRAINT uk_students_roll_number UNIQUE (roll_number)
 );
 
 CREATE TABLE IF NOT EXISTS categories (
-    id          BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    name        VARCHAR(120) NOT NULL,
-    description VARCHAR(500),
-    CONSTRAINT uk_categories_name UNIQUE (name)
+    category_id   INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    category_name VARCHAR(100) NOT NULL,
+    CONSTRAINT uk_categories_category_name UNIQUE (category_name)
 );
 
 CREATE TABLE IF NOT EXISTS products (
-    id          BIGINT        NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    name        VARCHAR(200)  NOT NULL,
-    description VARCHAR(2000),
-    price       DECIMAL(12, 2) NOT NULL,
-    image_url   VARCHAR(500),
-    stock       INT           NOT NULL,
-    category_id BIGINT,
-    student_id  BIGINT        NOT NULL,
-    created_at  DATETIME(6),
-    updated_at  DATETIME(6),
-    CONSTRAINT fk_products_category FOREIGN KEY (category_id) REFERENCES categories (id),
-    CONSTRAINT fk_products_student FOREIGN KEY (student_id) REFERENCES students (student_id)
+    product_id        INT           NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    seller_id         INT           NOT NULL,
+    category_id       INT           NULL,
+    product_name      VARCHAR(150)  NOT NULL,
+    description       TEXT          NULL,
+    price             DECIMAL(10,2) NOT NULL,
+    product_condition ENUM('New','Used') NOT NULL,
+    image_path        VARCHAR(500)  NULL,
+    created_at        TIMESTAMP     DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_products_seller FOREIGN KEY (seller_id) REFERENCES students (student_id),
+    CONSTRAINT fk_products_category FOREIGN KEY (category_id) REFERENCES categories (category_id)
 );
 
 CREATE TABLE IF NOT EXISTS wishlists (
-    id         BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    student_id BIGINT NOT NULL,
-    product_id BIGINT NOT NULL,
-    created_at DATETIME(6),
+    wishlist_id INT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    student_id  INT       NOT NULL,
+    product_id  INT       NOT NULL,
+    created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uk_wishlists_student_product UNIQUE (student_id, product_id),
     CONSTRAINT fk_wishlists_student FOREIGN KEY (student_id) REFERENCES students (student_id),
-    CONSTRAINT fk_wishlists_product FOREIGN KEY (product_id) REFERENCES products (id)
+    CONSTRAINT fk_wishlists_product FOREIGN KEY (product_id) REFERENCES products (product_id)
 );

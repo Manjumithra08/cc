@@ -27,9 +27,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Proves (a) the default Hibernate setting in application.yml is validate and
- * (b) Hibernate boots with ddl-auto=validate against the existing students layout
- * (student_id, full_name, college_email, roll_number, college_name, password_hash,
- * created_at — no email/role columns) without altering any table.
+ * (b) Hibernate boots with ddl-auto=validate against the exact verified MySQL layout
+ * for students, categories, products and wishlists without altering any table.
  */
 @SpringBootTest(properties = {
         "spring.jpa.hibernate.ddl-auto=validate",
@@ -43,7 +42,7 @@ class SchemaCompatibilityTest {
     private EntityManagerFactory entityManagerFactory;
 
     @Test
-    void contextBootsWithValidateAgainstTheRealStudentsLayout() {
+    void contextBootsWithValidateAgainstTheVerifiedSchema() {
         assertThat(entityManagerFactory).isNotNull();
         assertThat(entityManagerFactory.isOpen()).isTrue();
     }
@@ -55,33 +54,50 @@ class SchemaCompatibilityTest {
             String yaml = new String(in.readAllBytes(), StandardCharsets.UTF_8);
             Matcher matcher = Pattern.compile("(?m)^\\s*ddl-auto:\\s*(\\S+)\\s*$").matcher(yaml);
             assertThat(matcher.find()).isTrue();
-            // The raw setting must name JPA_DDL_AUTO with "validate" as its default,
-            // so validate applies even when the environment variable is not supplied.
             assertThat(matcher.group(1)).isEqualTo("${JPA_DDL_AUTO:validate}");
             assertThat(yaml).doesNotContain("JPA_DDL_AUTO:update");
         }
     }
 
     @Test
-    void studentEntityMapsExactlyTheExistingStudentsColumns() {
+    void entitiesMapExactlyTheVerifiedTablesAndColumns() {
         assertThat(Student.class.getAnnotation(Table.class).name()).isEqualTo("students");
         assertThat(columnNames(Student.class))
                 .containsExactlyInAnyOrder("student_id", "full_name", "college_email",
                         "roll_number", "college_name", "password_hash", "created_at");
+
+        assertThat(Category.class.getAnnotation(Table.class).name()).isEqualTo("categories");
+        assertThat(columnNames(Category.class))
+                .containsExactlyInAnyOrder("category_id", "category_name");
+
+        assertThat(Product.class.getAnnotation(Table.class).name()).isEqualTo("products");
+        assertThat(columnNames(Product.class))
+                .containsExactlyInAnyOrder("product_id", "seller_id", "category_id", "product_name",
+                        "description", "price", "product_condition", "image_path", "created_at");
+
+        assertThat(WishlistItem.class.getAnnotation(Table.class).name()).isEqualTo("wishlists");
+        assertThat(columnNames(WishlistItem.class))
+                .containsExactlyInAnyOrder("wishlist_id", "student_id", "product_id", "created_at");
     }
 
     @Test
-    void otherEntitiesUseExistingTableAndColumnNames() {
-        assertThat(Category.class.getAnnotation(Table.class).name()).isEqualTo("categories");
-        assertThat(columnNames(Category.class)).containsExactlyInAnyOrder("id", "name", "description");
+    void idTypesAndColumnConstraintsMatchVerifiedSchema() throws Exception {
+        assertThat(Student.class.getDeclaredField("id").getType()).isEqualTo(Integer.class);
+        assertThat(Category.class.getDeclaredField("id").getType()).isEqualTo(Integer.class);
+        assertThat(Product.class.getDeclaredField("id").getType()).isEqualTo(Integer.class);
+        assertThat(WishlistItem.class.getDeclaredField("id").getType()).isEqualTo(Integer.class);
 
-        assertThat(Product.class.getAnnotation(Table.class).name()).isEqualTo("products");
-        assertThat(columnNames(Product.class)).containsExactlyInAnyOrder("id", "name", "description",
-                "price", "image_url", "stock", "category_id", "student_id", "created_at", "updated_at");
+        assertThat(Student.class.getDeclaredField("fullName").getAnnotation(Column.class).length()).isEqualTo(100);
+        assertThat(Student.class.getDeclaredField("collegeEmail").getAnnotation(Column.class).length()).isEqualTo(255);
+        assertThat(Student.class.getDeclaredField("rollNumber").getAnnotation(Column.class).length()).isEqualTo(50);
+        assertThat(Student.class.getDeclaredField("collegeName").getAnnotation(Column.class).length()).isEqualTo(150);
+        assertThat(Student.class.getDeclaredField("passwordHash").getAnnotation(Column.class).length()).isEqualTo(255);
 
-        assertThat(WishlistItem.class.getAnnotation(Table.class).name()).isEqualTo("wishlists");
-        assertThat(columnNames(WishlistItem.class)).containsExactlyInAnyOrder("id", "student_id",
-                "product_id", "created_at");
+        assertThat(Category.class.getDeclaredField("name").getAnnotation(Column.class).length()).isEqualTo(100);
+        assertThat(Product.class.getDeclaredField("name").getAnnotation(Column.class).length()).isEqualTo(150);
+        assertThat(Product.class.getDeclaredField("imagePath").getAnnotation(Column.class).length()).isEqualTo(500);
+        assertThat(Product.class.getDeclaredField("price").getAnnotation(Column.class).precision()).isEqualTo(10);
+        assertThat(Product.class.getDeclaredField("price").getAnnotation(Column.class).scale()).isEqualTo(2);
     }
 
     private static Set<String> columnNames(Class<?> type) {

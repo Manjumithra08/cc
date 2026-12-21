@@ -35,7 +35,7 @@ class AuthFlowIntegrationTest {
         MvcResult registered = mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"fullName":"Alice Kumar","collegeEmail":"alice@campus.edu","password":"secret123"}
+                                {"fullName":"Alice Kumar","collegeEmail":"alice@campus.edu","rollNumber":"CSE-101","collegeName":"Test College","password":"secret123"}
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.token").isNotEmpty())
@@ -50,11 +50,19 @@ class AuthFlowIntegrationTest {
         String token = objectMapper.readTree(registered.getResponse().getContentAsString())
                 .get("token").asText();
 
-        // Duplicate registration is rejected with 409 and does not overwrite the existing row.
+        // Duplicate registration (case-insensitive college email) is rejected with 409.
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"fullName":"Alice Again","collegeEmail":"ALICE@campus.edu","password":"another123"}
+                                {"fullName":"Alice Again","collegeEmail":"ALICE@campus.edu","rollNumber":"CSE-102","collegeName":"Test College","password":"another123"}
+                                """))
+                .andExpect(status().isConflict());
+
+        // Duplicate roll number is rejected with 409.
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Other Student","collegeEmail":"other@campus.edu","rollNumber":"CSE-101","collegeName":"Test College","password":"another123"}
                                 """))
                 .andExpect(status().isConflict());
 
@@ -79,7 +87,9 @@ class AuthFlowIntegrationTest {
         mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.collegeEmail").value(collegeEmail))
-                .andExpect(jsonPath("$.role").value("STUDENT"));
+                .andExpect(jsonPath("$.role").value("STUDENT"))
+                .andExpect(jsonPath("$.rollNumber").value("CSE-101"))
+                .andExpect(jsonPath("$.collegeName").value("Test College"));
 
         // Protected endpoint rejects missing or malformed tokens.
         mockMvc.perform(get("/api/auth/me"))
@@ -87,7 +97,6 @@ class AuthFlowIntegrationTest {
         mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer not-a-real-token"))
                 .andExpect(status().isUnauthorized());
     }
-
 
     @Test
     void configuredAdminCollegeEmailGetsAdminRoleAndCanManageCategories() throws Exception {
@@ -107,7 +116,7 @@ class AuthFlowIntegrationTest {
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"name":"Admin Config Category","description":"Created by configured admin"}
+                                {"categoryName":"Admin Config Category"}
                                 """))
                 .andExpect(status().isCreated());
 
@@ -115,7 +124,7 @@ class AuthFlowIntegrationTest {
         String studentToken = objectMapper.readTree(mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"fullName":"Plain Student","collegeEmail":"plain@campus.edu","password":"secret123"}
+                                {"fullName":"Plain Student","collegeEmail":"plain@campus.edu","rollNumber":"STU-1","collegeName":"Test College","password":"secret123"}
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.student.role").value("STUDENT"))
@@ -125,7 +134,7 @@ class AuthFlowIntegrationTest {
                         .header("Authorization", "Bearer " + studentToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"name":"Student Forbidden Category"}
+                                {"categoryName":"Student Forbidden Category"}
                                 """))
                 .andExpect(status().isForbidden());
     }
@@ -135,12 +144,14 @@ class AuthFlowIntegrationTest {
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"fullName":"","collegeEmail":"not-an-email","password":"123"}
+                                {"fullName":"","collegeEmail":"not-an-email","rollNumber":"","collegeName":"","password":"123"}
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.collegeEmail").isNotEmpty())
                 .andExpect(jsonPath("$.fieldErrors.password").isNotEmpty())
-                .andExpect(jsonPath("$.fieldErrors.fullName").isNotEmpty());
+                .andExpect(jsonPath("$.fieldErrors.fullName").isNotEmpty())
+                .andExpect(jsonPath("$.fieldErrors.rollNumber").isNotEmpty())
+                .andExpect(jsonPath("$.fieldErrors.collegeName").isNotEmpty());
     }
 
     @Test
