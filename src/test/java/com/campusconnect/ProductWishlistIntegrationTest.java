@@ -223,7 +223,7 @@ class ProductWishlistIntegrationTest {
     private static String productJson(String name, int categoryId, String price,
                                       String condition, String description) {
         String desc = description == null ? "" : ",\"description\":\"" + description + "\"";
-        return "{\"productName\":\"" + name + "\",\"price\":" + price
+        return "{\"name\":\"" + name + "\",\"price\":" + price
                 + ",\"condition\":\"" + condition + "\",\"categoryId\":" + categoryId + desc + "}";
     }
 }

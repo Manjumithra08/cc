@@ -161,7 +161,7 @@ class RecommendationIntegrationTest {
         MvcResult result = mockMvc.perform(post("/api/products")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"productName\":\"" + name + "\",\"price\":" + price
+                        .content("{\"name\":\"" + name + "\",\"price\":" + price
                                 + ",\"condition\":\"New\",\"categoryId\":" + categoryId + "}"))
                 .andExpect(status().isCreated())
                 .andReturn();
