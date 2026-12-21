@@ -76,11 +76,7 @@ mvn spring-boot:run
 
 Hibernate validates (never modifies) these mappings. Compare with your real DB using `SHOW CREATE TABLE ...` (see `docs/database-reference.sql` for the reference layout).
 
-- **`students`** → `Student`
-  - `student_id` (PK, identity), `full_name`, `college_email`, `roll_number`, `college_name`, `password_hash`, `created_at`.
-  - **There is no `email`, no `role` and no `password` column**, and the entities do not assume one.
-  - `college_email` is the login identifier and the student lookup key everywhere.
-  - Existing passwords must be **BCrypt** hashes in `password_hash` (`$2a$...`, `$2b$...`). There is no default-password backdoor.
+- **`students`** → `Student` (login uses `college_email`; existing passwords must be BCrypt hashes in `password_hash`; no `email`, `role` or `password` columns exist).
 - **`students` exact verified columns:** `student_id INT PK`, `full_name VARCHAR(100) NOT NULL`, `college_email VARCHAR(255) NOT NULL UNIQUE`, `roll_number VARCHAR(50) NOT NULL UNIQUE`, `college_name VARCHAR(150) NOT NULL`, `password_hash VARCHAR(255) NOT NULL`, `created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`.
 - **`categories`** → `Category` (`category_id INT PK`, `category_name VARCHAR(100) NOT NULL UNIQUE`).
 - **`products`** → `Product` (`product_id INT PK`, `seller_id INT NOT NULL FK → students.student_id`, `category_id INT NULL FK → categories.category_id`, `product_name VARCHAR(150) NOT NULL`, `description TEXT NULL`, `price DECIMAL(10,2) NOT NULL`, `product_condition ENUM('New','Used') NOT NULL`, `image_path VARCHAR(500) NULL`, `created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`).
@@ -90,7 +86,7 @@ Hibernate validates (never modifies) these mappings. Compare with your real DB u
 
 - Startup fails fast with a validation error if a column/table is missing or has an incompatible type; it **does not alter the schema**. Fix the entity mapping or your schema yourself, never by switching to `update`.
 - No SQL in this repository is executed against your database. `docs/database-reference.sql` is documentation only; `spring.sql.init.mode=never`.
-- If any `products.student_id` (or equivalent FK) differs in your real table, align the `@Column`/`@JoinColumn` names in the entity — do not rename columns in the live DB unless you choose to.
+- Ownership uses the verified `products.seller_id → students.student_id` foreign key. No schema columns need to be renamed or added.
 
 ### Admin authorization (no schema change)
 
@@ -112,13 +108,13 @@ Base path `/api`. Public: products, categories, health, recommendations fallback
 | GET | `/api/auth/me` | Bearer | Current student profile. |
 | GET/POST/PUT/DELETE | `/api/categories...` | write = ADMIN | Category listing (public, includes product counts); mutations require a configured admin email. |
 | GET | `/api/products`, `/api/products/{id}` | public | Search/filter/sort/paginate (`q`, `categoryId`, `minPrice`, `maxPrice`, `sortBy`, `direction`, `page`, `size`). Product response includes `condition` (`New`/`Used`), `imagePath`, `category`, `sellerId` and `sellerName` (student `full_name`). |
-| POST/PUT/DELETE | `/api/products...` | Bearer | Create/edit/delete; body `{"productName","description?","price","condition":"New|Used","imagePath?","categoryId?"}`. Edit/delete allowed for the product's `seller_id` owner or a configured admin. |
+| POST/PUT/DELETE | `/api/products...` | Bearer | Create/edit/delete; body `{"name","description?","price","condition":"New|Used","imagePath?","categoryId?"}`. Edit/delete allowed for the product's `seller_id` owner or a configured admin. |
 | GET | `/api/products/mine` | Bearer | Products owned by the current student. |
 | GET/POST/DELETE | `/api/wishlist...` | Bearer | Wishlist list/add/remove for the current student. |
 | GET | `/api/recommendations?topK=10` | Bearer | Calls FastAPI `GET {RECOMMENDATION_SERVICE_URL}/recommend/{studentId}?top_k=N`; falls back to popular products when unavailable (`source: "fastapi-ml"` or `"popular-fallback"`). |
 | GET | `/api/health` | public | `{"status":"UP","service":"campusconnect-backend","timestamp":"..."}` |
 
-Request JSON also accepts snake_case aliases (`full_name`, `college_email`, `roll_number`, `college_name`, `product_name`, `product_condition`, `image_path`, `category_id`) for convenience; responses use camelCase (`productName` is accepted as `name` alias too).
+Request JSON also accepts snake_case aliases (`full_name`, `college_email`, `roll_number`, `college_name`, `product_name`, `product_condition`, `image_path`, `category_id`) for convenience; responses use camelCase.
 
 ---
 
